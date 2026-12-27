@@ -2,6 +2,7 @@ import QtQuick
 
 Item {
     property string title
+    signal closed
     property alias color: background.color
     property var screen
     property size minimumSize

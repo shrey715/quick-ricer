@@ -16,3 +16,7 @@ Singleton 1.0 Singleton.qml
 singleton DesktopEntries 1.0 DesktopEntries.qml
 DesktopEntry 1.0 DesktopEntry.qml
 PersistentProperties 1.0 PersistentProperties.qml
+ScriptModel 1.0 ScriptModel.qml
+QsMenuEntry 1.0 QsMenuEntry.qml
+QsMenuOpener 1.0 QsMenuOpener.qml
+QsMenuButtonType 1.0 QsMenuButtonType.qml

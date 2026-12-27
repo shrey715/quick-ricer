@@ -80,3 +80,20 @@ Made by [shrey715](https://github.com/shrey715), with Claude.
 ## License
 
 MIT.
+
+## Whole desktops
+
+A folder can hold a whole Quickshell desktop, not only a widget. Shaders and `MultiEffect` are drawn when `Xvfb` is installed. A `preview.json` next to `shell.qml` holds what a preview can't really ask for:
+
+```json
+{
+  "battery": 68, "playing": true,
+  "commands": [{ "match": "nmcli", "output": "Test network" }],
+  "files": { "/home/user/.config/app.json": "{}" },
+  "windows": [{ "app": "kitty", "title": "Terminal", "workspace": 1, "active": true }],
+  "apps": [{ "id": "kitty", "name": "kitty", "icon": "kitty" }],
+  "icons": "~/.local/share/icons/MyTheme/scalable/apps"
+}
+```
+
+Commands are still never run. `match` is any part of the command, and `"stays": true` keeps a program such as a monitor running.

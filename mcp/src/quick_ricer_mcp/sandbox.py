@@ -10,6 +10,8 @@ import base64
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -17,6 +19,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 RUNTIME = next(p for p in (HERE / "runtime", HERE.parents[2] / "runtime") if p.is_dir())
 HOST = "Host.qml"
+PRETEND = "preview.json"
 
 
 # ---- reading QML
@@ -101,6 +104,34 @@ def write_project(root: Path, files: dict[str, str | bytes]) -> None:
         (root / folder / "qmldir").write_text(f"module {module}\n" + "\n".join(rows) + "\n")
 
 
+# ---- what the project pretends to have
+
+def pretend(files: dict) -> dict:
+    """preview.json next to the QML: hardware, and answers for what a preview can't really ask."""
+    text = files.get(PRETEND)
+    return json.loads(text) if isinstance(text, str) else {}
+
+
+def needs_effects(files: dict) -> bool:
+    return any(p.endswith(".qml") and isinstance(t, str) and re.search(r"\b(ShaderEffect|MultiEffect|QtQuick\.Effects)\b", t) for p, t in files.items())
+
+
+def hidden_screen(width: int, height: int) -> subprocess.Popen | None:
+    """An invisible X server. Shaders need OpenGL, which Qt's own offscreen mode doesn't have."""
+    if not shutil.which("Xvfb"):
+        return None
+    get, put = os.pipe()
+    screen = subprocess.Popen(["Xvfb", "-displayfd", str(put), "-screen", "0", f"{width}x{height}x24", "-nolisten", "tcp"], pass_fds=[put], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    os.close(put)
+    with os.fdopen(get) as answer:
+        number = answer.readline().strip()
+    if not number:
+        return None
+    os.environ |= {"DISPLAY": f":{number}", "QT_QPA_PLATFORM": "xcb", "QSG_RENDER_LOOP": "basic", "QSG_RHI_BACKEND": "opengl", "LIBGL_ALWAYS_SOFTWARE": "1"}
+    os.environ.pop("WAYLAND_DISPLAY", None)
+    return screen
+
+
 # ---- running it
 
 def run(request: dict) -> dict:
@@ -131,8 +162,12 @@ def run(request: dict) -> dict:
         "wallpaper": request.get("background") or "#5b6b73",
         "screenWidth": request.get("width") or 1280,
         "screenHeight": request.get("height") or 720,
+        **pretend(request["files"]),
         **(request.get("hardware") or {}),
     }
+    if config.get("icons"):
+        config["icons"] = str(Path(config["icons"]).expanduser())
+        config["iconNames"] = sorted(p.stem for p in Path(config["icons"]).glob("*.svg"))
     changed: dict = {}
 
     with tempfile.TemporaryDirectory(prefix="quick-ricer-") as folder:
@@ -357,9 +392,13 @@ def shown(item) -> bool:
 
 def main() -> None:
     request = json.load(sys.stdin)
-    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-    os.environ.setdefault("QT_QUICK_BACKEND", "software")
-    os.environ["QT_SCALE_FACTOR"] = str(request.get("scale", 2))
+    scale = request.get("scale", 2)
+    os.environ.pop("QT_QPA_PLATFORMTHEME", None)  # a desktop's own theme can want a real screen
+    screen = hidden_screen(round((request.get("width") or 1280) * scale) + 200, round((request.get("height") or 1080) * scale) + 200) if needs_effects(request["files"]) else None
+    if screen is None:
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        os.environ.setdefault("QT_QUICK_BACKEND", "software")
+    os.environ["QT_SCALE_FACTOR"] = str(scale)
     os.environ.setdefault("LC_ALL", "C.UTF-8")
     try:
         answer = run(request)
@@ -367,6 +406,8 @@ def main() -> None:
         answer = {"error": f"{type(error).__name__}: {error}"}
     sys.stdout.write("\n" + json.dumps(answer) + "\n")
     sys.stdout.flush()
+    if screen:
+        screen.kill()
     os._exit(0)  # Qt can crash while tearing scenes down, and everything is already written
 
 

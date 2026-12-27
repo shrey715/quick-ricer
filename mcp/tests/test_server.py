@@ -1,9 +1,12 @@
 """Talks to the server the way an agent does: over stdio, as a separate process."""
 
+import base64
 import json
+import shutil
 import sys
 
 import pytest
+from PySide6.QtGui import QImage
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
@@ -131,3 +134,25 @@ async def test_config_tools_need_permission_and_stay_inside(tmp_path):
     assert (await call("write_config", {"path": "../out.qml", "content": "x"}, *flags)).is_error
     assert (await call("write_config", {"path": "run.sh", "content": "x"}, *flags)).is_error
     assert not (tmp_path.parent / "out.qml").exists()
+
+
+async def test_a_project_can_bring_pretend_answers():
+    files = {
+        "Net.qml": 'pragma Singleton\nimport QtQuick\nimport Quickshell\nimport Quickshell.Io\nSingleton {\n    id: root\n    property string name: ""\n    property string place: ""\n    property bool late: false\n    Timer { interval: 20; running: true; onTriggered: root.late = true }\n    Process { running: true; command: ["nmcli", "device"]; stdout: StdioCollector { onStreamFinished: root.name = text.trim() } }\n    FileView { path: "/etc/place"; onLoaded: root.place = text() }\n}\n',
+        "Main.qml": 'import QtQuick\nimport Quickshell\nimport Quickshell.Hyprland\nimport qs\nRectangle {\n    implicitWidth: 300; implicitHeight: 40\n    Text { text: [Net.name, Net.place, Net.late, Hyprland.activeToplevel?.title, DesktopEntries.byId("one.app")?.name].join(" ") }\n}\n',
+        "preview.json": json.dumps({"commands": [{"match": "nmcli", "output": "Test network\n"}], "files": {"/etc/place": "Test place"}, "windows": [{"app": "one.app", "title": "Test window", "active": True}], "apps": [{"id": "one.app", "name": "Test app"}]}),
+    }
+    result = await call("preview", {"files": files, "entry": "Main.qml"})
+    answer = json.loads(text(result))
+    assert "problems" not in answer, answer
+    assert answer["visible_text"] == ["Test network Test place true Test window Test app"]
+    assert answer["blocked_commands"] == ["nmcli device"]
+
+
+@pytest.mark.skipif(not shutil.which("Xvfb"), reason="shaders need Xvfb")
+async def test_effects_are_drawn():
+    glow = "import QtQuick\nimport QtQuick.Effects\nRectangle {\n    implicitWidth: 60; implicitHeight: 60; color: 'black'\n    Rectangle { anchors.centerIn: parent; width: 30; height: 30; color: 'white'; layer.enabled: true; layer.effect: MultiEffect { colorization: 1; colorizationColor: 'red' } }\n}\n"
+    result = await call("preview", {"files": {"Glow.qml": glow}})
+    middle = QImage.fromData(base64.b64decode(pictures(result)[0].data))
+    seen = middle.pixelColor(middle.width() // 2, middle.height() // 2)
+    assert seen.red() > 150 and seen.green() < 110

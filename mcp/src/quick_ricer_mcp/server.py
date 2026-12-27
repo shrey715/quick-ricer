@@ -26,7 +26,7 @@ from . import __version__, reference, shared
 HERE = Path(__file__).resolve().parent
 LIBRARY = shared("library", "library/widgets")
 TEXT = {".qml", ".js", ".mjs", ".json", ".txt"}
-BINARY = {".png", ".jpg", ".jpeg", ".webp", ".svg", ".gif", ".ttf", ".otf"}
+BINARY = {".png", ".jpg", ".jpeg", ".webp", ".svg", ".gif", ".ttf", ".otf", ".qsb"}
 MOST = 32 * 1024 * 1024
 IMPORT = re.compile(r"^\s*import\s+(Quickshell[\w.]*)", re.M)
 NOTHING = {"hasBattery": False, "hasSpeakers": False, "hasPlayer": False, "hasWifi": False, "hasBluetooth": False, "hasWorkspaces": False, "trayIcons": False, "notifications": 0}
@@ -49,6 +49,13 @@ Habits that make widgets work outside the preview
 - Lists such as Mpris.players and SystemTray.items are models. Use `.values` to filter them in JavaScript.
 - Files in the same folder see each other by name. Other folders are imported as `import qs.folder`.
 - Animate with Behavior, 120 to 300 ms, and never on text that changes every second.
+
+Pretend data
+- A preview.json next to the QML is read too. It holds hardware by the same names, and answers for what a preview can't really ask:
+  commands: [{"match": "nmcli", "output": "...", "stays": false}] for Process, files: {"/path": "text"} for FileView,
+  windows: [{"app": "kitty", "title": "...", "workspace": 1, "active": true}], apps: [{"id": "...", "name": "...", "icon": "..."}],
+  icons: a folder of SVGs, env: {...}, polkit: "message".
+- Shaders and MultiEffect are drawn when Xvfb is installed.
 
 Design
 - Pick one idea per widget and make it obvious. Size and weight should show what matters most.

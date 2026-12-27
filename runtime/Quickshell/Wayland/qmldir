@@ -1,3 +1,7 @@
 module Quickshell.Wayland
 WlrLayer 1.0 WlrLayer.qml
 WlrKeyboardFocus 1.0 WlrKeyboardFocus.qml
+singleton ToplevelManager 1.0 ToplevelManager.qml
+Toplevel 1.0 Toplevel.qml
+ScreencopyView 1.0 ScreencopyView.qml
+IdleInhibitor 1.0 IdleInhibitor.qml

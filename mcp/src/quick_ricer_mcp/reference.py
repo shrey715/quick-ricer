@@ -15,8 +15,8 @@ NOTES = {
     "PanelWindow": "Set anchors like `anchors { top: true; left: true; right: true }`. Size with implicitHeight and implicitWidth.",
     "HyprlandWorkspace": "The real one also has a numeric `id`. The preview can't show it, so use `name` where you can.",
     "Notification": "The real one also has a numeric `id`. Set `tracked = true` in onNotification to keep it.",
-    "FileView": "The preview knows /proc/stat, /proc/meminfo, /proc/loadavg, /proc/uptime and temperature files. Read with text() in onLoaded, and call reload() to read again.",
-    "Process": "Never runs in the preview: it reports the command and exits with code 1.",
+    "FileView": "The preview knows /proc/stat, /proc/meminfo, /proc/loadavg, /proc/uptime and temperature files. Others can be given in preview.json under `files`. Read with text() in onLoaded, and call reload() to read again.",
+    "Process": "Never runs in the preview: it reports the command and exits with code 1, or gives the answer that preview.json has for it under `commands`.",
 }
 
 

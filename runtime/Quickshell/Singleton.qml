@@ -1,3 +1,5 @@
 import QtQml
 
-QtObject {}
+QtObject {
+    default property list<QtObject> content
+}
