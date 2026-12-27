@@ -76,6 +76,8 @@ def for_preview(text: str) -> str:
             return "edges" if around and max(around, key=lambda n: n["depth"])["type"] == "PanelWindow" else match[0]
 
         text = re.sub(r"\banchors(?=\s*[.{])", swap, text)
+    # The layer of a window is how high it lies.
+    text = re.sub(r"\bWlrLayershell\.layer\s*:", "z:", text)
     return re.sub(r"^(\s*)(WlrLayershell\.\w+\s*:.*)$", r"\1//\2", text, flags=re.M)
 
 
@@ -162,6 +164,7 @@ def run(request: dict) -> dict:
         "wallpaper": request.get("background") or "#5b6b73",
         "screenWidth": request.get("width") or 1280,
         "screenHeight": request.get("height") or 720,
+        "own": {p: t for p, t in request["files"].items() if isinstance(t, str) and not p.endswith(".qml") and p != PRETEND},
         **pretend(request["files"]),
         **(request.get("hardware") or {}),
     }

@@ -20,7 +20,9 @@ QtObject {
     signal fileChanged
     property bool isLoaded: false
     // Pretend files come from config.files, by path
-    function look() { const file = String(path).replace("file://", ""); return config.files?.[file] ?? Machine.read(file); }
+    function look() { const file = String(path).replace("file://", ""); return config.files?.[file] ?? Machine.read(file) ?? own(file); }
+    // The project's own files, from config.own. Nothing is read from the disk.
+    function own(file) { const at = file.lastIndexOf("/qs/"); return at < 0 ? null : config.own?.[file.slice(at + 4)] ?? null; }
     function text() { return look() ?? ""; }
     function reload() { Qt.callLater(announce); }
     function waitForJob() { return true; }

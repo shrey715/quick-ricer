@@ -8,6 +8,7 @@ Item {
     property WindowEdges edges: WindowEdges {}
     property WindowMargins margins: WindowMargins {}
     property alias color: background.color
+    z: 2                             // WlrLayer.Top, unless it says otherwise
     property var screen
     property int exclusiveZone: 0
     property int exclusionMode: ExclusionMode.Auto

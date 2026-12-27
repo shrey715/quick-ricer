@@ -156,3 +156,14 @@ async def test_effects_are_drawn():
     middle = QImage.fromData(base64.b64decode(pictures(result)[0].data))
     seen = middle.pixelColor(middle.width() // 2, middle.height() // 2)
     assert seen.red() > 150 and seen.green() < 110
+
+
+async def test_layers_and_the_projects_own_files():
+    files = {
+        "shell.qml": 'import QtQuick\nimport Quickshell\nimport Quickshell.Io\nimport Quickshell.Wayland\nShellRoot {\n    PanelWindow { anchors { top: true; left: true } implicitWidth: 100; implicitHeight: 100; color: "red"; Text { id: said } FileView { path: Quickshell.shellPath("words.txt"); onLoaded: said.text = text() } FileView { path: "/etc/hostname"; onLoaded: said.text = "read" } Component.onCompleted: { const ask = new XMLHttpRequest(); ask.open("GET", "file:///etc/hostname", false); try { ask.send(); } catch (e) {} if (ask.responseText) said.text = "read"; } }\n    PanelWindow { anchors { top: true; left: true } implicitWidth: 100; implicitHeight: 100; color: "blue"; WlrLayershell.layer: WlrLayer.Bottom; exclusionMode: ExclusionMode.Ignore }\n}\n',
+        "words.txt": "Test words",
+    }
+    result = await call("preview", {"files": files})
+    assert json.loads(text(result))["visible_text"] == ["Test words"]
+    corner = QImage.fromData(base64.b64decode(pictures(result)[0].data)).pixelColor(90, 90)
+    assert corner.red() > 200 and corner.blue() < 60
